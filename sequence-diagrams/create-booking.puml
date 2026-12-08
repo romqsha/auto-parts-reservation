@@ -38,12 +38,15 @@ CS -> CDB: SELECT client_id\nFROM clients\nWHERE phone = ?
 
 alt #lightgreen Клиент найден
 CDB --> CS: client_id
+CS --> BS: 200 OK\nclient_id
 else #salmon Клиент не найден
 CDB --> CS: NULL
+CS --> BS: 404 Not Found
+BS -> CS: POST /api/v1/clients\nname, phone
 CS -> CDB: INSERT INTO clients(name, phone) \nVALUES(:name, :phone)
 CDB --> CS: client_id
+CS --> BS: 201 Created\nclient_id
 end
-CS --> BS: 200 OK\nclient_id
 
 loop Стоимость каждой выбранной запчасти
 BS -> PS: GET /api/v1/parts/{part_id}
