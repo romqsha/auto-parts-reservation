@@ -38,7 +38,7 @@
 | Архитектура системы | [Architecture](architecture/system-architecture.md) |
 | UML-диаграммы последовательности | [Sequence Diagrams](sequence-diagrams/) |
 | Спецификация API | [OpenAPI](openapi.yaml) |
-| Модель данных | [ERD](erd/) |
+| Модель данных | [ERD](erd%202/) |
 
 ## Инструменты и технологии
 
