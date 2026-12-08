@@ -1,0 +1,573 @@
+openapi: 3.0.4
+info:
+  title: Запчасти
+  description: API сервиса по бронированию запчастей
+  version: 1.1.0
+tags:
+- name: Каталог
+- name: Отзывы
+- name: Бронирования
+- name: Клиенты
+paths:
+  /parts:
+    get:
+      tags:
+      - Каталог
+      summary: Получить список запчастей
+      parameters:
+      - name: category_id
+        in: query
+        description: фильтрация по категории
+        schema:
+          type: integer
+          example: 2
+      - name: min_price
+        in: query
+        description: минимальная цена (в копейках)
+        schema:
+          type: integer
+          example: 150000
+      - name: max_price
+        in: query
+        description: максимальная цена (в копейках)
+        schema:
+          type: integer
+          example: 350000
+      - name: available
+        in: query
+        description: наличие запчасти
+        schema:
+          type: boolean
+          example: true
+      - name: search
+        in: query
+        description: поиск по названию
+        schema:
+          type: string
+          example: oil filter
+      responses:
+        '200':
+          description: список запчастей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Part'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /parts/{part_id}:
+    get:
+      tags:
+      - Каталог
+      summary: Найти конкретную запчасть
+      parameters:
+      - name: part_id
+        in: path
+        required: true
+        description: Идентификатор запчасти
+        schema:
+          type: integer
+          example: 19
+      responses:
+        '200':
+          description: Запчасть найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /parts/{part_id}/reviews:
+    get:
+      tags:
+      - Отзывы
+      summary: Посмотреть отзывы на запчасть
+      parameters:
+      - name: part_id
+        in: path
+        required: true
+        description: Идентификатор запчасти
+        schema:
+          type: integer
+          example: 19
+      responses:
+        '200':
+          description: Список отзывов на запчасть
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /bookings:
+    get:
+      tags:
+      - Бронирования
+      summary: Получить бронирования пользователя
+      parameters:
+      - name: phone
+        in: query
+        required: true
+        description: Номер телефона пользователя
+        schema:
+          type: string
+          example: '+79991234567'
+      - name: page
+        in: query
+        required: false
+        description: Номер страницы
+        schema:
+          type: integer
+          default: 1
+          minimum: 1
+      - name: limit
+        in: query
+        required: false
+        description: Количество бронирований на странице
+        schema:
+          type: integer
+          default: 10
+          minimum: 1
+          maximum: 15
+      - name: status
+        in: query
+        required: false
+        description: Фильтрация по статусу бронирования
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - COMPLETED
+          - CANCELLED
+      responses:
+        '200':
+          description: Бронирования успешно найдены
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags:
+      - Бронирования
+      summary: Забронировать запчасти
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+      responses:
+        '201':
+          description: бронирование успешно создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+      description: При недостаточном количестве запчастей возвращается 400 Bad Request. Проверка наличия
+        выполняется Booking Service по данным Parts Service.
+  /bookings/{booking_id}:
+    parameters:
+    - name: booking_id
+      in: path
+      required: true
+      description: Идентификатор бронирования
+      schema:
+        type: integer
+        example: 15
+    get:
+      tags:
+      - Бронирования
+      summary: Получить одну бронь
+      responses:
+        '200':
+          description: бронирование найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      tags:
+      - Бронирования
+      summary: Отменить бронь
+      responses:
+        '200':
+          description: бронирование успешно отменено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+              example:
+                booking_id: 15
+                client_id: 7
+                total_price: 125000
+                preferred_date: '2025-07-15T14:00:00Z'
+                status: CANCELLED
+                parts:
+                - part_id: 4
+                  quantity: 2
+                - part_id: 7
+                  quantity: 1
+                created_at: '2025-06-01T10:15:00Z'
+                updated_at: '2025-06-02T09:30:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /clients:
+    get:
+      tags:
+      - Клиенты
+      summary: Найти клиента по телефону (внутренний API)
+      parameters:
+      - name: phone
+        in: query
+        required: true
+        schema:
+          type: string
+          example: '+79991234567'
+      responses:
+        '200':
+          description: Клиент найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+      - Клиенты
+      summary: Создать клиента (внутренний API)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientCreate'
+      responses:
+        '201':
+          description: Клиент создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+components:
+  schemas:
+    Part:
+      type: object
+      required:
+      - part_id
+      - name
+      - price
+      - quantity
+      - category_id
+      - available
+      properties:
+        part_id:
+          type: integer
+          example: 19
+        name:
+          type: string
+          example: Bosch Oil Filter
+        description:
+          type: string
+          example: Масляный фильтр
+        price:
+          type: integer
+          description: цена в копейках
+          example: 200000
+          minimum: 0
+        quantity:
+          type: integer
+          example: 28
+          minimum: 0
+        category_id:
+          type: integer
+          example: 2
+        available:
+          type: boolean
+          description: Доступна ли запчасть для бронирования
+          example: true
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+      - error
+      - message
+    Review:
+      type: object
+      required:
+      - review_id
+      - client_id
+      - part_id
+      - rating
+      - created_at
+      properties:
+        review_id:
+          type: integer
+          example: 9
+        client_id:
+          type: integer
+          example: 7
+        part_id:
+          type: integer
+          example: 19
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+        description:
+          type: string
+          example: Классный фильтр
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-06-14T15:30:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-06-15T10:15:00Z'
+    BookingPart:
+      type: object
+      required:
+      - part_id
+      - quantity
+      properties:
+        part_id:
+          type: integer
+          example: 4
+        quantity:
+          minimum: 1
+          type: integer
+          example: 2
+    Booking:
+      type: object
+      required:
+      - booking_id
+      - client_id
+      - total_price
+      - preferred_date
+      - status
+      - parts
+      - created_at
+      properties:
+        booking_id:
+          type: integer
+          example: 15
+        client_id:
+          type: integer
+          example: 7
+        total_price:
+          type: integer
+          description: Стоимость в копейках
+          example: 125000
+        preferred_date:
+          type: string
+          format: date-time
+          example: '2025-07-15T14:00:00Z'
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - COMPLETED
+          - CANCELLED
+          example: ACTIVE
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingPart'
+          example:
+          - part_id: 4
+            quantity: 2
+          - part_id: 7
+            quantity: 1
+        created_at:
+          type: string
+          format: date-time
+          example: '2025-06-01T10:15:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2025-06-02T09:30:00Z'
+    BookingCreate:
+      type: object
+      required:
+      - name
+      - phone
+      - preferred_date
+      - parts
+      properties:
+        name:
+          type: string
+          example: Иван Иванов
+        phone:
+          type: string
+          example: '+79991234567'
+        preferred_date:
+          type: string
+          format: date-time
+          example: '2025-07-15T14:00:00Z'
+        parts:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/BookingPart'
+          example:
+          - part_id: 4
+            quantity: 2
+          - part_id: 7
+            quantity: 1
+    PartDetail:
+      allOf:
+      - $ref: '#/components/schemas/Part'
+      - type: object
+        required:
+        - analog_part_ids
+        properties:
+          analog_part_ids:
+            type: array
+            items:
+              type: integer
+            example:
+            - 20
+            - 21
+    Client:
+      type: object
+      required:
+      - client_id
+      properties:
+        client_id:
+          type: integer
+          example: 7
+    ClientCreate:
+      type: object
+      required:
+      - name
+      - phone
+      properties:
+        name:
+          type: string
+          example: Иван Иванов
+        phone:
+          type: string
+          example: '+79991234567'
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: VALIDATION_ERROR
+            message: Invalid request
+    NotFound:
+      description: Resource Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: NOT_FOUND
+            message: Resource not found
+    TooManyRequests:
+      description: Too Many Requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: TOO_MANY_REQUESTS
+            message: Too many requests, please try again later
+    InternalServerError:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: INTERNAL_SERVER_ERROR
+            message: Unexpected server error
+    ServiceUnavailable:
+      description: Service Unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: SERVICE_UNAVAILABLE
+            message: Service temporarily unavailable
+servers:
+- url: /api/v1
