@@ -1,0 +1,70 @@
+@startuml
+
+title "Бронирование запчастей"
+Actor Клиент as C       
+Boundary Приложение as A
+participant "Booking Service" as BS
+participant "Parts Service" as PS
+participant "Client Service" as CS
+database "Booking DB" as BBD
+database "Parts DB" as PDB
+database "Client DB" as CDB
+
+autonumber
+
+== Пользователь находится на странице с запчастями ==
+C -> A: Выбирает запчасти
+A --> C: Отображает форму бронирования
+C -> A: Вводит имя, дату \nи номер телефона
+A -> BS: POST /api/v1/bookings
+
+loop Проверка каждой выбранной запчасти
+BS -> PS: GET /api/v1/parts/{part_id}
+PS -> PDB: SELECT quantity\nFROM parts\nWHERE part_id = ?
+PDB --> PS: quantity
+alt #lightgreen Запрашиваемое количество доступно
+PS --> BS: 200 OK
+else #salmon Недостаточное количество
+break Бронирование невозможно
+PS --> BS: 400 Bad Request
+BS --> A: 400 Bad Request\nНедостаточное количество запчасти
+A --> C: Недостаточное количество запчасти\nБронирование не создано
+end
+end
+end
+
+BS -> CS: GET /api/v1/clients?phone=...
+CS -> CDB: SELECT client_id\nFROM clients\nWHERE phone = ?
+
+alt #lightgreen Клиент найден
+CDB --> CS: client_id
+else #salmon Клиент не найден
+CDB --> CS: NULL
+CS -> CDB: INSERT INTO clients(name, phone) \nVALUES(:name, :phone)
+CDB --> CS: client_id
+end
+CS --> BS: 200 OK\nclient_id
+
+loop Стоимость каждой выбранной запчасти
+BS -> PS: GET /api/v1/parts/{part_id}
+PS -> PDB: SELECT price\nFROM parts\nWHERE part_id = ?
+PDB --> PS: price
+PS --> BS: 200 OK\nprice
+end
+
+note over BS
+Суммирование стоимости
+всех выбранных запчастей
+(total_price = Σ(price × quantity))
+end note
+
+BS -> BBD: INSERT INTO bookings(client_id, total_price,\npreferred_date, status)\nVALUES(:client_id, :total_price,\n:preferred_date, 'ACTIVE')
+BBD --> BS: booking_id
+loop Для каждой выбранной запчасти
+BS -> BBD: INSERT INTO parts_bookings\n(booking_id, part_id, quantity)
+BBD --> BS: OK
+end
+BS --> A: 201 Created\nБронирование успешно создано
+A --> C: Бронирование успешно создано
+== Пользователь забронировал запчасть ==
+@enduml

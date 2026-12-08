@@ -1,0 +1,39 @@
+@startuml
+
+title "Поиск и просмотр запчасти"
+
+Actor Клиент as C
+Boundary Приложение as A
+participant "Parts Service" as PS
+database "Parts DB" as PDB
+autonumber
+
+== Пользователь находится в каталоге запчастей ==
+
+C -> A: Вводит запрос "Масляный фильтр"
+A -> PS: GET /api/v1/parts?search=масляный фильтр
+PS -> PDB: SELECT part_id, name, price\nFROM parts\nWHERE name ILIKE '%масляный фильтр%'
+PDB --> PS: Список найденных запчастей
+PS --> A: 200 OK\nСписок найденных запчастей
+A --> C: Отображает результаты поиска
+C -> A: Выбирает запчасть
+A -> PS: GET /api/v1/parts/{part_id}
+PS -> PDB: SELECT *\nFROM parts\nWHERE part_id = ?
+PDB --> PS: Информация о запчасти
+PS -> PDB: SELECT analog_part_id\nFROM part_analogs\nWHERE part_id = ?
+PDB --> PS: Список аналогов
+PS --> A: 200 OK\nКарточка запчасти
+A --> C: Отображает карточку запчасти\nс подробной информацией,\nаналогами
+
+opt #lightblue Клиент хочет посмотреть отзывы
+C -> A: Нажимает на раздел с отзывами \nпод этой запчастью
+A -> PS: GET /api/v1/parts/{part_id}/reviews
+PS -> PDB: SELECT *\nFROM reviews\nWHERE part_id = ?
+PDB --> PS: Отзывы о запчасти
+PS --> A: 200 OK \nОтзывы на запчасть
+A --> C: Показывает клиенту список отзывов
+end
+
+== Пользователь просмотрел карточку запчасти ==
+
+@enduml

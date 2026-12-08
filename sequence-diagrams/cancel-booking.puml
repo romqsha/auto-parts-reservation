@@ -1,0 +1,23 @@
+@startuml
+
+title "Отмена бронирования"
+Actor Клиент as C       
+Boundary Приложение as A
+participant "Booking Service" as BS
+database "Booking DB" as BBD
+
+autonumber
+== Пользователь находится на странице своих бронирований ==
+C -> A: Выбирает бронирование
+A --> C: Отображает информацию о бронировании
+C -> A: Нажимает "Отменить бронирование"
+A -> BS: PATCH /api/v1/bookings/{booking_id}
+BS -> BBD: UPDATE bookings\nSET status = 'CANCELLED'\nWHERE booking_id = :booking_id
+BBD --> BS: OK
+BS --> A: 200 OK\nБронирование отменено
+A --> C: Бронирование успешно отменено
+
+
+
+== Пользователь отменил бронирование ==
+@enduml
