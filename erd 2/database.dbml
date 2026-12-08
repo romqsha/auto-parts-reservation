@@ -1,0 +1,78 @@
+Project auto_parts {
+  database_type: 'PostgreSQL'
+  Note: 'Схемы обозначают отдельные базы данных сервисов.'
+}
+
+Table parts_db.categories {
+  category_id integer [pk]
+  name varchar [not null, unique]
+  description text
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp
+}
+
+Table parts_db.parts {
+  part_id integer [pk]
+  name varchar(256) [not null]
+  description text
+  quantity integer [not null]
+  category_id integer [not null]
+  price integer [not null, note: "в копейках"]
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp
+}
+
+Table parts_db.part_analogs {
+  part_analog_id integer [pk]
+  part_id integer [not null]
+  analog_part_id integer [not null]
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp
+}
+
+Table parts_db.reviews {
+  review_id integer [pk]
+  client_id integer [not null, note: "ID клиента в Client DB"]
+  part_id integer [not null]
+  rating integer [not null, note: "от 1 до 5"]
+  description text
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp
+}
+
+Table booking_db.bookings {
+  booking_id integer [pk]
+  client_id integer [not null, note: "ID клиента в Client DB"]
+  total_price integer [not null, note: "в копейках"]
+  preferred_date timestamp [not null]
+  status varchar(20) [not null, note: "ACTIVE, CANCELLED, COMPLETED"]
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp
+}
+
+Table booking_db.parts_bookings {
+  part_booking_id integer [pk]
+  part_id integer [not null, note: "ID запчасти в Parts DB"]
+  booking_id integer [not null]
+  quantity integer [not null]
+}
+
+Table client_db.clients {
+  client_id integer [pk]
+  name varchar(256) [not null]
+  email varchar(255) [unique]
+  phone varchar(18) [unique, not null]
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp
+}
+
+Ref: parts_db.parts.category_id > parts_db.categories.category_id
+Ref: parts_db.part_analogs.part_id > parts_db.parts.part_id
+Ref: parts_db.part_analogs.analog_part_id > parts_db.parts.part_id
+Ref: parts_db.reviews.part_id > parts_db.parts.part_id
+Ref: booking_db.parts_bookings.booking_id > booking_db.bookings.booking_id
+
+// Логические связи между БД (не физические FK):
+// booking_db.bookings.client_id > client_db.clients.client_id
+// parts_db.reviews.client_id > client_db.clients.client_id
+// booking_db.parts_bookings.part_id > parts_db.parts.part_id
